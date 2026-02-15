@@ -12,6 +12,7 @@
     "gecko": {
       "id": "regex-tab-router@surmish.github.com",
       "data_collection_permissions": {
+        "required": false,
         "data": [],
         "purpose": []
       }
