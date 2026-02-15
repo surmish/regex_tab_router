@@ -20,33 +20,85 @@ async function saveRules() {
 function renderRules() {
   const container = document.getElementById('rulesList');
 
+  // Clear existing content
+  while (container.firstChild) {
+    container.removeChild(container.firstChild);
+  }
+
   if (rules.length === 0) {
-    container.innerHTML = '<p style="color: #666;">No rules defined yet. Add one below!</p>';
+    const emptyMsg = document.createElement('p');
+    emptyMsg.style.color = '#666';
+    emptyMsg.textContent = 'No rules defined yet. Add one below!';
+    container.appendChild(emptyMsg);
     return;
   }
 
-  container.innerHTML = rules.map((rule, index) => {
+  // Build each rule item using DOM methods
+  rules.forEach((rule, index) => {
     // Sanitize color to prevent XSS (only allow valid CSS color names or hex)
     const safeColor = /^(#[0-9A-Fa-f]{6}|[a-z]+)$/.test(rule.groupColor) ? rule.groupColor : 'blue';
-    return `
-    <div class="rule-item ${rule.enabled ? '' : 'disabled'}">
-      <div class="rule-header">
-        <div>
-          <div class="rule-name">${escapeHtml(rule.name)}</div>
-          <div class="rule-pattern">Pattern: ${escapeHtml(rule.pattern)}</div>
-          <div class="rule-group">Group: ${escapeHtml(rule.groupName)}<span class="color-badge" style="background:${safeColor};"></span></div>
-        </div>
-        <div class="rule-controls">
-          <button class="secondary edit-rule" data-index="${index}">Edit</button>
-          <button class="secondary toggle-rule" data-index="${index}">
-            ${rule.enabled ? 'Disable' : 'Enable'}
-          </button>
-          <button class="danger delete-rule" data-index="${index}">Delete</button>
-        </div>
-      </div>
-    </div>
-  `;
-  }).join('');
+
+    // Create rule item container
+    const ruleItem = document.createElement('div');
+    ruleItem.className = rule.enabled ? 'rule-item' : 'rule-item disabled';
+
+    // Create rule header
+    const ruleHeader = document.createElement('div');
+    ruleHeader.className = 'rule-header';
+
+    // Create left side (rule info)
+    const ruleInfo = document.createElement('div');
+
+    const ruleName = document.createElement('div');
+    ruleName.className = 'rule-name';
+    ruleName.textContent = rule.name;
+
+    const rulePattern = document.createElement('div');
+    rulePattern.className = 'rule-pattern';
+    rulePattern.textContent = 'Pattern: ' + rule.pattern;
+
+    const ruleGroup = document.createElement('div');
+    ruleGroup.className = 'rule-group';
+    ruleGroup.textContent = 'Group: ' + rule.groupName;
+
+    const colorBadge = document.createElement('span');
+    colorBadge.className = 'color-badge';
+    colorBadge.style.background = safeColor;
+    ruleGroup.appendChild(colorBadge);
+
+    ruleInfo.appendChild(ruleName);
+    ruleInfo.appendChild(rulePattern);
+    ruleInfo.appendChild(ruleGroup);
+
+    // Create right side (controls)
+    const ruleControls = document.createElement('div');
+    ruleControls.className = 'rule-controls';
+
+    const editBtn = document.createElement('button');
+    editBtn.className = 'secondary edit-rule';
+    editBtn.dataset.index = index;
+    editBtn.textContent = 'Edit';
+
+    const toggleBtn = document.createElement('button');
+    toggleBtn.className = 'secondary toggle-rule';
+    toggleBtn.dataset.index = index;
+    toggleBtn.textContent = rule.enabled ? 'Disable' : 'Enable';
+
+    const deleteBtn = document.createElement('button');
+    deleteBtn.className = 'danger delete-rule';
+    deleteBtn.dataset.index = index;
+    deleteBtn.textContent = 'Delete';
+
+    ruleControls.appendChild(editBtn);
+    ruleControls.appendChild(toggleBtn);
+    ruleControls.appendChild(deleteBtn);
+
+    // Assemble the structure
+    ruleHeader.appendChild(ruleInfo);
+    ruleHeader.appendChild(ruleControls);
+    ruleItem.appendChild(ruleHeader);
+    container.appendChild(ruleItem);
+  });
 
   // Attach event listeners to buttons
   attachRuleEventListeners();
