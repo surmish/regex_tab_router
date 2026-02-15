@@ -3,9 +3,9 @@
   "name": "Regex Tab Router",
   "version": "1.0",
   "description": "Automatically move tabs to specific tab groups based on regex URL patterns",
-  "author": "surmish",
+  "author": "urmish",
   "developer": {
-    "name": "surmish",
+    "name": "urmish",
     "url": "https://github.com/surmish"
   },
   "data_collection_permissions": {
