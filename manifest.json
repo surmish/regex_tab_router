@@ -11,11 +11,8 @@
   "browser_specific_settings": {
     "gecko": {
       "id": "regex-tab-router@surmish.github.com",
-      "data_collection_permissions": {
-        "required": ["browsing"],
-        "data": [],
-        "purpose": ["app_functionality"]
-      }
+      "strict_min_version": "138.0",
+      "data_collection_permissions": "none"
     }
   },
   "permissions": [
