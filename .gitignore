@@ -1,0 +1,25 @@
+# Claude Code
+.claude/
+
+# Web-ext
+web-ext-artifacts/
+*.xpi
+*.zip
+
+# Node modules (if using web-ext)
+node_modules/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Screenshots (uploaded separately to AMO)
+regex_tab_router.png
+Screenshot*.png

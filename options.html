@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Regex Tab Router - Options</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      max-width: 900px;
+      margin: 20px auto;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+
+    h1 {
+      color: #333;
+      margin-bottom: 10px;
+    }
+
+    .subtitle {
+      color: #666;
+      margin-bottom: 30px;
+    }
+
+    .rules-container {
+      background: white;
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .rule-item {
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      padding: 15px;
+      margin-bottom: 10px;
+      background: #fafafa;
+    }
+
+    .rule-item.disabled {
+      opacity: 0.6;
+    }
+
+    .rule-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .rule-name {
+      font-weight: bold;
+      color: #333;
+    }
+
+    .rule-pattern {
+      font-family: 'Courier New', monospace;
+      color: #0066cc;
+      margin: 5px 0;
+    }
+
+    .rule-group {
+      color: #666;
+      font-size: 14px;
+    }
+
+    .color-badge {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border-radius: 3px;
+      vertical-align: middle;
+      margin-left: 5px;
+    }
+
+    .rule-controls {
+      display: flex;
+      gap: 10px;
+    }
+
+    button {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    button.primary {
+      background: #0060df;
+      color: white;
+    }
+
+    button.primary:hover {
+      background: #0050bf;
+    }
+
+    button.danger {
+      background: #d70022;
+      color: white;
+    }
+
+    button.danger:hover {
+      background: #b70000;
+    }
+
+    button.secondary {
+      background: #ededf0;
+      color: #333;
+    }
+
+    button.secondary:hover {
+      background: #d7d7db;
+    }
+
+    .add-rule-form {
+      margin-top: 20px;
+      padding: 20px;
+      background: #e8f4ff;
+      border-radius: 4px;
+    }
+
+    .form-group {
+      margin-bottom: 15px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: bold;
+      color: #333;
+    }
+
+    input[type="text"],
+    select {
+      width: 100%;
+      padding: 8px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 14px;
+      box-sizing: border-box;
+    }
+
+    input[type="checkbox"] {
+      margin-right: 5px;
+    }
+
+    .help-text {
+      font-size: 12px;
+      color: #666;
+      margin-top: 3px;
+    }
+
+    .examples {
+      background: white;
+      border-radius: 4px;
+      padding: 15px;
+      margin-top: 20px;
+    }
+
+    .examples h3 {
+      margin-top: 0;
+    }
+
+    .example-item {
+      margin: 10px 0;
+      font-family: 'Courier New', monospace;
+      font-size: 13px;
+    }
+
+    .status-message {
+      padding: 10px;
+      border-radius: 4px;
+      margin-bottom: 15px;
+      display: none;
+    }
+
+    .status-message.success {
+      background: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+    }
+
+    .status-message.error {
+      background: #f8d7da;
+      color: #721c24;
+      border: 1px solid #f5c6cb;
+    }
+  </style>
+</head>
+<body>
+  <h1>Regex Tab Router</h1>
+  <p class="subtitle">Define rules to automatically move tabs to specific tab groups based on URL patterns</p>
+
+  <div class="status-message" id="statusMessage"></div>
+
+  <div class="rules-container">
+    <h2>Active Rules</h2>
+    <div id="rulesList"></div>
+
+    <div class="add-rule-form">
+      <h3 id="formTitle">Add New Rule</h3>
+      <form id="addRuleForm">
+        <div class="form-group">
+          <label for="ruleName">Rule Name:</label>
+          <input type="text" id="ruleName" placeholder="e.g., Work Sites" required>
+          <div class="help-text">A friendly name for this rule</div>
+        </div>
+
+        <div class="form-group">
+          <label for="rulePattern">URL Pattern (Regex):</label>
+          <input type="text" id="rulePattern" placeholder="e.g., ^https://.*\.work\.com/.*" required>
+          <div class="help-text">Regular expression to match URLs</div>
+        </div>
+
+        <div class="form-group">
+          <label for="ruleGroup">Group Name:</label>
+          <input type="text" id="ruleGroup" placeholder="e.g., work" required>
+          <div class="help-text">Tabs matching this rule will be moved to a tab group with this name</div>
+        </div>
+
+        <div class="form-group">
+          <label for="ruleColor">Group Color:</label>
+          <select id="ruleColor">
+            <option value="blue">Blue</option>
+            <option value="red">Red</option>
+            <option value="yellow">Yellow</option>
+            <option value="green">Green</option>
+            <option value="pink">Pink</option>
+            <option value="purple">Purple</option>
+            <option value="cyan">Cyan</option>
+            <option value="orange">Orange</option>
+            <option value="gray">Gray</option>
+          </select>
+          <div class="help-text">Visual color for the tab group</div>
+        </div>
+
+        <div class="form-group">
+          <label>
+            <input type="checkbox" id="ruleFocus">
+            Focus tab when moving to group
+          </label>
+        </div>
+
+        <div class="form-group">
+          <label>
+            <input type="checkbox" id="ruleEnabled" checked>
+            Enable this rule
+          </label>
+        </div>
+
+        <button type="submit" class="primary" id="submitButton">Add Rule</button>
+        <button type="button" class="secondary" id="cancelButton" style="display:none;margin-left:10px;">Cancel</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="examples">
+    <h3>Example Patterns</h3>
+    <div class="example-item">^https://github\.com/.* - All GitHub URLs</div>
+    <div class="example-item">^https://.*\.google\.com/.* - All Google domains</div>
+    <div class="example-item">^https://.*(reddit|twitter|facebook)\.com/.* - Social media sites</div>
+    <div class="example-item">^https://.*\.(work|company)\.com/.* - Work-related domains</div>
+    <div class="example-item">localhost|127\.0\.0\.1 - Local development</div>
+    <div class="example-item">^https://mail\.google\.com/.* - Gmail only</div>
+  </div>
+
+  <script src="options.js"></script>
+</body>
+</html>
