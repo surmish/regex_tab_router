@@ -8,6 +8,10 @@
     "name": "surmish",
     "url": "https://github.com/surmish"
   },
+  "data_collection_permissions": {
+    "data": [],
+    "purpose": []
+  },
   "permissions": [
     "tabs",
     "tabGroups",
