@@ -8,9 +8,14 @@
     "name": "urmish",
     "url": "https://github.com/surmish"
   },
-  "data_collection_permissions": {
-    "data": [],
-    "purpose": []
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "regex-tab-router@urmish.github.io",
+      "data_collection_permissions": {
+        "data": [],
+        "purpose": []
+      }
+    }
   },
   "permissions": [
     "tabs",
@@ -32,7 +37,6 @@
     "default_popup": "popup.html"
   },
   "icons": {
-    "48": "icon.png",
     "96": "icon.png"
   }
 }

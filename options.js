@@ -25,13 +25,16 @@ function renderRules() {
     return;
   }
 
-  container.innerHTML = rules.map((rule, index) => `
+  container.innerHTML = rules.map((rule, index) => {
+    // Sanitize color to prevent XSS (only allow valid CSS color names or hex)
+    const safeColor = /^(#[0-9A-Fa-f]{6}|[a-z]+)$/.test(rule.groupColor) ? rule.groupColor : 'blue';
+    return `
     <div class="rule-item ${rule.enabled ? '' : 'disabled'}">
       <div class="rule-header">
         <div>
           <div class="rule-name">${escapeHtml(rule.name)}</div>
           <div class="rule-pattern">Pattern: ${escapeHtml(rule.pattern)}</div>
-          <div class="rule-group">Group: ${escapeHtml(rule.groupName)}<span class="color-badge" style="background:${rule.groupColor || 'blue'};"></span></div>
+          <div class="rule-group">Group: ${escapeHtml(rule.groupName)}<span class="color-badge" style="background:${safeColor};"></span></div>
         </div>
         <div class="rule-controls">
           <button class="secondary edit-rule" data-index="${index}">Edit</button>
@@ -42,7 +45,8 @@ function renderRules() {
         </div>
       </div>
     </div>
-  `).join('');
+  `;
+  }).join('');
 
   // Attach event listeners to buttons
   attachRuleEventListeners();
