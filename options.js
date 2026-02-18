@@ -70,6 +70,16 @@ function renderRules() {
     ruleInfo.appendChild(rulePattern);
     ruleInfo.appendChild(ruleGroup);
 
+    // Show duplicate prevention indicator if enabled
+    if (rule.preventDuplicates) {
+      const duplicateIndicator = document.createElement('div');
+      duplicateIndicator.className = 'rule-group';
+      duplicateIndicator.style.color = '#0066cc';
+      duplicateIndicator.style.fontSize = '13px';
+      duplicateIndicator.textContent = '✓ Prevents duplicate tabs';
+      ruleInfo.appendChild(duplicateIndicator);
+    }
+
     // Create right side (controls)
     const ruleControls = document.createElement('div');
     ruleControls.className = 'rule-controls';
@@ -113,6 +123,7 @@ document.getElementById('addRuleForm').addEventListener('submit', async (e) => {
   const groupName = document.getElementById('ruleGroup').value;
   const groupColor = document.getElementById('ruleColor').value;
   const focusTab = document.getElementById('ruleFocus').checked;
+  const preventDuplicates = document.getElementById('rulePreventDuplicates').checked;
   const enabled = document.getElementById('ruleEnabled').checked;
 
   // Validate regex
@@ -129,6 +140,7 @@ document.getElementById('addRuleForm').addEventListener('submit', async (e) => {
     groupName,
     groupColor,
     focusTab,
+    preventDuplicates,
     enabled,
     flags: 'i'
   };
@@ -195,6 +207,7 @@ function editRule(index) {
   document.getElementById('ruleGroup').value = rule.groupName;
   document.getElementById('ruleColor').value = rule.groupColor || 'blue';
   document.getElementById('ruleFocus').checked = rule.focusTab || false;
+  document.getElementById('rulePreventDuplicates').checked = rule.preventDuplicates || false;
   document.getElementById('ruleEnabled').checked = rule.enabled;
 
   // Update button text and show cancel button

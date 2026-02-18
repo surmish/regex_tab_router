@@ -39,6 +39,32 @@ function matchRule(url) {
   return null;
 }
 
+// Normalize URL by stripping query parameters and hash fragments
+function normalizeUrl(url) {
+  try {
+    const urlObj = new URL(url);
+    return urlObj.protocol + '//' + urlObj.host + urlObj.pathname;
+  } catch (e) {
+    console.error('Error normalizing URL:', url, e);
+    return url;
+  }
+}
+
+// Find duplicate tab with matching normalized URL
+async function findDuplicateTab(url, excludeTabId) {
+  const normalizedUrl = normalizeUrl(url);
+  const allTabs = await browser.tabs.query({});
+
+  for (const tab of allTabs) {
+    if (tab.id === excludeTabId || !tab.url) continue;
+    if (normalizeUrl(tab.url) === normalizedUrl) {
+      console.log(`Found duplicate tab: ${tab.id} with URL ${tab.url}`);
+      return tab;
+    }
+  }
+  return null;
+}
+
 // Find an existing tab group by name (searches across ALL windows)
 // Returns the group info if found, or null if not found
 async function findExistingGroup(groupName) {
@@ -78,6 +104,31 @@ async function routeTab(tabId, url, currentWindowId) {
 
   if (!rule) {
     return; // No matching rule
+  }
+
+  // Check for duplicates if rule has preventDuplicates enabled
+  if (rule.preventDuplicates) {
+    const duplicateTab = await findDuplicateTab(url, tabId);
+
+    if (duplicateTab) {
+      try {
+        // Focus existing tab
+        await browser.tabs.update(duplicateTab.id, { active: true });
+
+        // Focus window if in different window
+        if (duplicateTab.windowId !== currentWindowId) {
+          await browser.windows.update(duplicateTab.windowId, { focused: true });
+        }
+
+        // Close new tab
+        await browser.tabs.remove(tabId);
+        console.log(`Closed duplicate tab ${tabId}, focused existing tab ${duplicateTab.id}`);
+        return; // Exit early - don't proceed with group routing
+      } catch (e) {
+        console.error('Error handling duplicate tab:', e);
+        // Fall through to normal routing if error
+      }
+    }
   }
 
   try {
