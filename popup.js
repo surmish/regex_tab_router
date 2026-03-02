@@ -1,7 +1,7 @@
 // Popup script
 
 async function updateStats() {
-  const result = await browser.storage.local.get(['rules']);
+  const result = await browser.storage.sync.get(['rules']);
   const rules = result.rules || [];
 
   const activeRules = rules.filter(r => r.enabled).length;

@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Regex Tab Router",
-  "version": "1.0",
+  "version": "2.0",
   "description": "Automatically move tabs to specific tab groups based on regex URL patterns",
   "author": "urmish",
   "developer": {

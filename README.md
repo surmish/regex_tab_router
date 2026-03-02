@@ -8,12 +8,13 @@ Automatically route tabs to specific Firefox tab groups based on regex URL patte
 - Automatically move tabs to designated tab groups
 - Set custom colors for each group
 - Enable/disable rules individually
+- Prevent duplicate tabs: automatically close new tabs and focus the existing one if the same URL is already open
 - Clean, simple UI for managing rules
 - Works with Firefox's native Tab Groups feature
 
 ## Requirements
 
-- Firefox 138 or later (for Tab Groups API support)
+- Firefox 142 or later (for Tab Groups API support)
 
 ## Installation (Development)
 
@@ -36,6 +37,7 @@ The add-on will be active until you close Firefox. For permanent installation, y
    - **Group Name**: Name for the tab group (e.g., "work")
    - **Group Color**: Visual color for the group
    - **Focus tab**: Whether to focus tabs when moved
+   - **Prevent duplicate tabs**: Close new tabs and focus the existing one if the URL (ignoring query params and hash) is already open
    - **Enable this rule**: Whether the rule is active
 
 ### Example Patterns
@@ -52,9 +54,9 @@ The add-on will be active until you close Firefox. For permanent installation, y
 When you navigate to a URL (by typing in the address bar, clicking a link, or opening a new tab):
 
 1. The extension checks if the URL matches any active rule
-2. If a match is found, it identifies or creates the target tab group
-3. The tab is moved to that group
-4. Groups are created with the specified name and color
+2. If the rule has **Prevent duplicate tabs** enabled and the URL is already open somewhere, the new tab is closed and the existing tab is focused instead
+3. Otherwise, if a match is found, it identifies the target tab group and moves the tab into it
+4. Groups are matched by name across all windows
 
 ## Technical Details
 
@@ -78,7 +80,12 @@ When you navigate to a URL (by typing in the address bar, clicking a link, or op
 - Check that the rule is enabled
 - Verify your regex pattern matches the URL (test it in the browser console)
 - Look for errors in the Browser Console (Ctrl+Shift+J)
-- Ensure you're using Firefox 138 or later
+- Ensure you're using Firefox 142 or later
+
+**Duplicate tab prevention isn't working:**
+- Make sure "Prevent duplicate tabs" is checked for the rule
+- The comparison ignores query parameters and hash fragments — two URLs that differ only by `?query=...` or `#anchor` are treated as the same
+- The tab must match the rule's URL pattern for duplicate detection to apply
 
 **Groups have wrong color:**
 - Group colors may appear differently based on your Firefox theme
