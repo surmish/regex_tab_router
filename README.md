@@ -77,33 +77,28 @@ When you navigate to a URL (by typing in the address bar, clicking a link, or op
 ## Troubleshooting
 
 **Tabs aren't moving:**
+
 - Check that the rule is enabled
 - Verify your regex pattern matches the URL (test it in the browser console)
 - Look for errors in the Browser Console (Ctrl+Shift+J)
 - Ensure you're using Firefox 142 or later
 
 **Duplicate tab prevention isn't working:**
+
 - Make sure "Prevent duplicate tabs" is checked for the rule
 - The comparison ignores query parameters and hash fragments — two URLs that differ only by `?query=...` or `#anchor` are treated as the same
 - The tab must match the rule's URL pattern for duplicate detection to apply
 
 **Groups have wrong color:**
+
 - Group colors may appear differently based on your Firefox theme
 - Check that the color is set correctly in the rule
 
 **Regex not matching:**
+
 - Remember to escape special characters: `.` should be `\.`
 - Use `.*` for wildcards, not just `*`
 - Test patterns at regex101.com
-
-## Building for Production
-
-To create a signed add-on:
-
-1. Create an account at addons.mozilla.org
-2. Get API credentials
-3. Use `web-ext sign` to sign the extension
-4. Distribute the signed `.xpi` file
 
 ## License
 
