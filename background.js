@@ -2,6 +2,18 @@
 
 let rules = [];
 let groupCache = {}; // Maps group names to groupIds
+let groupLocks = {}; // Maps group names to an in-flight get-or-create promise
+
+// Valid Firefox tab group colors (tabGroups.Color enum). Anything else is coerced.
+const VALID_GROUP_COLORS = ['grey', 'blue', 'red', 'yellow', 'green', 'pink', 'purple', 'cyan', 'orange'];
+
+// Coerce a stored color into a valid tabGroups color, defaulting anything
+// unrecognized to blue (tabGroups.update throws on an invalid color).
+function normalizeColor(color) {
+  if (!color) return 'blue';
+  const c = String(color).toLowerCase();
+  return VALID_GROUP_COLORS.includes(c) ? c : 'blue';
+}
 
 // Load rules from storage
 async function loadConfig() {
@@ -98,6 +110,52 @@ async function findExistingGroup(groupName) {
   return null;
 }
 
+// Serialize get-or-create per group name. A single navigation fires several
+// listeners (onCreated + onUpdated + onBeforeNavigate), all calling routeTab at
+// once. Without this lock each would see "no group" and create its own, leaving
+// you with 3 duplicate groups. Under the lock, callers for the same name run one
+// at a time: the first creates the group, the rest find and reuse it.
+function withGroupLock(groupName, fn) {
+  const prev = groupLocks[groupName] || Promise.resolve();
+  const next = prev.catch(() => {}).then(fn);
+  groupLocks[groupName] = next;
+  next.finally(() => {
+    if (groupLocks[groupName] === next) {
+      delete groupLocks[groupName];
+    }
+  });
+  return next;
+}
+
+// Create a new tab group seeded with the given tab, then apply the rule's title
+// and color. Returns { groupId, windowId }; throws on failure.
+async function createGroup(groupName, groupColor, tabId) {
+  // Creating a group from a tab places the group in that tab's current window.
+  const groupId = await browser.tabs.group({ tabIds: [tabId] });
+  const color = normalizeColor(groupColor);
+  await browser.tabGroups.update(groupId, { title: groupName, color });
+  const group = await browser.tabGroups.get(groupId);
+  groupCache[groupName] = group.id;
+  console.log(`Created group "${groupName}" (id ${group.id}, color ${color}) in window ${group.windowId}`);
+  return { groupId: group.id, windowId: group.windowId };
+}
+
+// Find the group for a rule, creating it (with the rule's color) if it doesn't
+// exist yet. The whole find-or-create runs under a per-name lock so concurrent
+// navigation events can't spawn duplicate groups.
+async function getOrCreateGroup(rule, tabId) {
+  try {
+    return await withGroupLock(rule.groupName, async () => {
+      const existing = await findExistingGroup(rule.groupName);
+      if (existing) return existing;
+      return await createGroup(rule.groupName, rule.groupColor, tabId);
+    });
+  } catch (e) {
+    console.error(`Error getting/creating group "${rule.groupName}":`, e);
+    return null;
+  }
+}
+
 // Move tab to appropriate group based on URL
 async function routeTab(tabId, url, currentWindowId) {
   const rule = matchRule(url);
@@ -132,47 +190,48 @@ async function routeTab(tabId, url, currentWindowId) {
   }
 
   try {
-    const tab = await browser.tabs.get(tabId);
-
-    // Find existing group (don't create new ones)
-    const groupInfo = await findExistingGroup(rule.groupName);
+    // Find the target group, creating it (with the rule's color) if it's missing.
+    const groupInfo = await getOrCreateGroup(rule, tabId);
 
     if (!groupInfo) {
-      console.log(`Group "${rule.groupName}" doesn't exist, leaving tab ungrouped`);
-      return; // Don't create new groups
+      return; // Couldn't find or create the group
     }
 
     const { groupId: targetGroupId, windowId: targetWindowId } = groupInfo;
 
-    // Check if tab is already in the correct group
+    // Re-fetch: creating the group may have already placed this tab in it.
+    const tab = await browser.tabs.get(tabId);
+
     if (tab.groupId === targetGroupId) {
       console.log('Tab already in correct group');
-      return;
-    }
+    } else {
+      // If the group lives in a different window, move the tab there first.
+      if (tab.windowId !== targetWindowId) {
+        console.log(`Moving tab ${tabId} from window ${tab.windowId} to window ${targetWindowId}`);
+        await browser.tabs.move(tabId, {
+          windowId: targetWindowId,
+          index: -1
+        });
+      }
 
-    // If group is in a different window, move tab to that window first
-    if (targetWindowId !== currentWindowId) {
-      console.log(`Moving tab ${tabId} from window ${currentWindowId} to window ${targetWindowId}`);
-      await browser.tabs.move(tabId, {
-        windowId: targetWindowId,
-        index: -1
+      // Add tab to the group
+      await browser.tabs.group({
+        tabIds: [tabId],
+        groupId: targetGroupId
       });
-    }
 
-    // Add tab to the group
-    await browser.tabs.group({
-      tabIds: [tabId],
-      groupId: targetGroupId
-    });
+      console.log(`Moved tab ${tabId} to group ${targetGroupId} (${rule.groupName}) in window ${targetWindowId}`);
 
-    console.log(`Moved tab ${tabId} to group ${targetGroupId} (${rule.groupName}) in window ${targetWindowId}`);
-
-    // Optional: Focus the tab if specified
-    if (rule.focusTab) {
-      await browser.tabs.update(tabId, { active: true });
+      // Optional: Focus the tab if specified. Only here — i.e. only when we
+      // actually just moved it into a group. Doing this for tabs already in the
+      // correct group would let late navigation events (redirects, SPA URL
+      // changes) steal focus back after you've switched to another tab.
+      if (rule.focusTab) {
+        await browser.tabs.update(tabId, { active: true });
+      }
     }
   } catch (e) {
-    console.error('Error routing tab:', e);
+    console.error(`Error routing tab ${tabId} (url ${url}) to group "${rule.groupName}":`, e);
   }
 }
 
@@ -192,10 +251,22 @@ browser.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
   }
 });
 
-// Listen for navigation events (catches more cases)
+// Listen for the START of a navigation. Catches the URL as typed/clicked, so a
+// matching URL that then redirects *away* still gets grouped up front.
 browser.webNavigation.onBeforeNavigate.addListener(async (details) => {
   if (details.frameId === 0) { // Main frame only
     console.log('Navigation detected:', details.url);
+    const tab = await browser.tabs.get(details.tabId);
+    await routeTab(details.tabId, details.url, tab.windowId);
+  }
+});
+
+// Listen for the COMMITTED navigation. Unlike onBeforeNavigate, this fires with
+// the FINAL url after server-side (HTTP 3xx) redirects resolve, so a tab that
+// redirects INTO a pattern-matched URL still gets routed to its group.
+browser.webNavigation.onCommitted.addListener(async (details) => {
+  if (details.frameId === 0) { // Main frame only
+    console.log('Navigation committed:', details.url);
     const tab = await browser.tabs.get(details.tabId);
     await routeTab(details.tabId, details.url, tab.windowId);
   }

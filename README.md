@@ -6,6 +6,7 @@ Automatically route tabs to specific Firefox tab groups based on regex URL patte
 
 - Define regex patterns to match URLs
 - Automatically move tabs to designated tab groups
+- Automatically create the target group (with your chosen color) if it doesn't exist yet
 - Set custom colors for each group
 - Enable/disable rules individually
 - Prevent duplicate tabs: automatically close new tabs and focus the existing one if the same URL is already open
@@ -56,15 +57,17 @@ When you navigate to a URL (by typing in the address bar, clicking a link, or op
 1. The extension checks if the URL matches any active rule
 2. If the rule has **Prevent duplicate tabs** enabled and the URL is already open somewhere, the new tab is closed and the existing tab is focused instead
 3. Otherwise, if a match is found, it identifies the target tab group and moves the tab into it
-4. Groups are matched by name across all windows
+4. Groups are matched by name across all windows; if no group with that name exists yet, one is created (in the current window) using the rule's color
+5. A single navigation triggers several browser events, but group creation is serialized per group name so only one group is ever created
 
 ## Technical Details
 
-- Uses `tabs.group()` API for grouping tabs
-- Uses `tabGroups` API for managing group properties
+- Uses `tabs.group()` API for grouping tabs and creating new groups
+- Uses `tabGroups` API for setting group title and color
 - Uses `webNavigation` API to catch all navigation events
-- Uses `storage.local` for persisting rules
+- Uses `storage.sync` for persisting rules
 - Regex patterns are evaluated with the `i` flag (case-insensitive) by default
+- Valid group colors: `grey`, `blue`, `red`, `yellow`, `green`, `pink`, `purple`, `cyan`, `orange`
 
 ## Permissions
 
