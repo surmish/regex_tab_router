@@ -164,6 +164,18 @@ async function routeTab(tabId, url, currentWindowId) {
     return; // No matching rule
   }
 
+  // Never touch pinned tabs: grouping a pinned tab unpins it (and duplicate
+  // handling could close it). Pinned tabs stay pinned and where they are.
+  try {
+    const current = await browser.tabs.get(tabId);
+    if (current.pinned) {
+      console.log(`Tab ${tabId} is pinned; skipping routing`);
+      return;
+    }
+  } catch (e) {
+    return; // Tab no longer exists
+  }
+
   // Check for duplicates if rule has preventDuplicates enabled
   if (rule.preventDuplicates) {
     const duplicateTab = await findDuplicateTab(url, tabId);

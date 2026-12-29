@@ -10,6 +10,7 @@ Automatically route tabs to specific Firefox tab groups based on regex URL patte
 - Set custom colors for each group
 - Enable/disable rules individually
 - Prevent duplicate tabs: automatically close new tabs and focus the existing one if the same URL is already open
+- Pinned tabs are left alone: they stay pinned and are never grouped or closed as duplicates
 - Clean, simple UI for managing rules
 - Works with Firefox's native Tab Groups feature
 
@@ -54,7 +55,7 @@ The add-on will be active until you close Firefox. For permanent installation, y
 
 When you navigate to a URL (by typing in the address bar, clicking a link, or opening a new tab):
 
-1. The extension checks if the URL matches any active rule
+1. The extension checks if the URL matches any active rule (pinned tabs are always skipped, since grouping a tab would unpin it)
 2. If the rule has **Prevent duplicate tabs** enabled and the URL is already open somewhere, the new tab is closed and the existing tab is focused instead
 3. Otherwise, if a match is found, it identifies the target tab group and moves the tab into it
 4. Groups are matched by name across all windows; if no group with that name exists yet, one is created (in the current window) using the rule's color
